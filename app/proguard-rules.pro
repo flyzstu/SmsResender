@@ -1,2 +1,2 @@
-# Default ProGuard rules; minify is disabled for debug and release in this project.
--keep class com.example.smsforwarder.data.db.** { *; }
+﻿# Default ProGuard rules; minify is disabled for debug and release in this project.
+-keep class cn.wx2020.smsresender.data.db.** { *; }

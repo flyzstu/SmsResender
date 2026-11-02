@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.smsforwarder"
+    namespace = "cn.wx2020.smsresender"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.smsforwarder"
+        applicationId = "cn.wx2020.smsresender"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

@@ -32,7 +32,7 @@
 
 3. **能通过通用 API 转发短信**
    - 「设置」页：自定义 HTTP API（POST/GET/PUT），可配置 URL 模板、请求头（每行 `Key: Value`）、Body 模板。
-   - 占位符：`{sender}`、`{content}`、`{contentJson}`（JSON 转义）、`{senderJson}`、`{contentUrl}`/`{senderUrl}`（URL 编码）、`{time}`、`{timestamp}`。
+   - 变量：`{sender}`（发信人）、`{text}`（正文）、`{receiver}`（卡槽手机号）、`{simSlot}`（卡槽）、`{simName}`（卡名）、`{model}`（设备型号）、`{time}`、`{timestamp}`；无别名无后缀；智能上下文转义（JSON/URL/Plain）。
    - 内置预设：通用 JSON、GET 查询、Bark、Server酱、钉钉机器人、飞书机器人。
    - 「发送测试请求」按钮即时验证配置。
 

@@ -12,7 +12,7 @@ public class GenSeed {
                 .setString("http://192.168.100.2:9999/sms").build());
         b.putPreferences("api_method", PreferencesProto.Value.newBuilder().setString("POST").build());
         b.putPreferences("api_body", PreferencesProto.Value.newBuilder()
-                .setString("{\"sender\": \"{sender}\", \"content\": \"{contentJson}\", \"time\": \"{time}\"}").build());
+                .setString("{\"sender\": \"{sender}\", \"text\": \"{text}\", \"time\": \"{time}\"}").build());
         b.putPreferences("max_attempts", PreferencesProto.Value.newBuilder().setInteger(3).build());
         b.putPreferences("notify_failure", PreferencesProto.Value.newBuilder().setBoolean(true).build());
         byte[] out = b.build().toByteArray();
