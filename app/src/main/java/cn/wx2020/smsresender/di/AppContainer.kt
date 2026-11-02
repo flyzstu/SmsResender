@@ -61,7 +61,7 @@ class AppContainer(private val appContext: Context) {
         ForwardEngine(messageDao, settingsRepository, httpForwarder, FailureNotifier(appContext))
     }
 
-    /** 短信到达入口：规则决策 → 入库 → 需要转发则入队 Worker */
+    /** 短信到达入口：规则决策 → 入库 → 转发策略分流（goAsync 即时转发 或 默认 WorkManager 队列） */
     suspend fun handleIncomingSms(
         sender: String,
         body: String,
@@ -79,20 +79,37 @@ class AppContainer(private val appContext: Context) {
             body = body,
         )
         val status = if (decision.shouldForward) ForwardStatus.PENDING else ForwardStatus.SKIPPED
-        val id = messageDao.insert(
-            MessageEntity(
-                sender = sender,
-                body = body,
-                receivedAt = receivedAt,
-                status = status,
-                matchedRuleId = decision.matchedRule?.id,
-                matchedRuleName = decision.matchedRule?.name,
-                simSlot = simSlot,
-                receiverPhone = receiverPhone,
-                simDisplayName = simDisplayName,
-            ),
+        val entity = MessageEntity(
+            sender = sender,
+            body = body,
+            receivedAt = receivedAt,
+            status = status,
+            matchedRuleId = decision.matchedRule?.id,
+            matchedRuleName = decision.matchedRule?.name,
+            simSlot = simSlot,
+            receiverPhone = receiverPhone,
+            simDisplayName = simDisplayName,
         )
-        if (status == ForwardStatus.PENDING) enqueueForward(id)
+        val id = messageDao.insert(entity)
+        if (status == ForwardStatus.PENDING) {
+            if (settings.directForward) {
+                // 打开开关：使用 goAsync 协程就地直接发起 HTTP 转发
+                val insertedMessage = entity.copy(id = id)
+                val updated = try {
+                    forwardEngine.forward(insertedMessage)
+                } catch (e: Exception) {
+                    android.util.Log.e("AppContainer", "goAsync直接转发异常: ${e.message}", e)
+                    null
+                }
+                // 若直接转发未成功（如离线/异常），则交由 WorkManager 在后台等待网络并重试
+                if (updated?.status != ForwardStatus.SUCCESS) {
+                    enqueueForward(id)
+                }
+            } else {
+                // 关闭开关：默认交由 WorkManager 队列调度
+                enqueueForward(id)
+            }
+        }
     }
 
     /** 从系统收件箱导入最近短信（去重），用于验收/补录，返回导入条数 */

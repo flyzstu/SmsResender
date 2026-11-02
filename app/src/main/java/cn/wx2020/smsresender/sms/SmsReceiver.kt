@@ -3,13 +3,14 @@ package cn.wx2020.smsresender.sms
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.provider.Telephony
 import android.util.Log
 import cn.wx2020.smsresender.SmsResenderApp
 import cn.wx2020.smsresender.core.SimHelper
 import kotlinx.coroutines.launch
 
-/** 系统短信到达广播接收器：解析 PDU 与卡槽信息 → 交给容器决策并入库/入队 */
+/** 系统短信到达广播接收器：解析 PDU 与卡槽信息 → 交给容器按设置策略处理（goAsync即时转发 或 WorkManager调度） */
 class SmsReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -23,7 +24,15 @@ class SmsReceiver : BroadcastReceiver() {
         val receivedAt = messages.maxOfOrNull { it.timestampMillis } ?: System.currentTimeMillis()
         val simInfo = SimHelper.extractSimInfo(context, intent)
 
+        Log.i(TAG, "收到短信广播：来自 $sender，卡槽=${simInfo.slot}，内容长度=${body.length}")
+
         val pendingResult = goAsync()
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val wakeLock = powerManager?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SmsResender:SmsReceiverWakeLock")?.apply {
+            setReferenceCounted(false)
+            try { acquire(25_000) } catch (_: Exception) {}
+        }
+
         val container = (context.applicationContext as SmsResenderApp).container
         container.applicationScope.launch {
             try {
@@ -38,6 +47,9 @@ class SmsReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.e(TAG, "处理短信失败", e)
             } finally {
+                try {
+                    if (wakeLock?.isHeld == true) wakeLock.release()
+                } catch (_: Exception) {}
                 pendingResult.finish()
             }
         }

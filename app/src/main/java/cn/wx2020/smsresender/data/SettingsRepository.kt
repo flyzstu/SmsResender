@@ -37,6 +37,8 @@ data class ForwardSettings(
     val maxAttempts: Int = 3,
     /** 最终失败时发系统通知 */
     val notifyOnFailure: Boolean = true,
+    /** 是否使用 goAsync 协程就地即时转发；关闭则默认交由系统 WorkManager 队列调度 */
+    val directForward: Boolean = false,
 ) {
     val configured: Boolean get() = apiUrl.isNotBlank()
 
@@ -76,6 +78,7 @@ class SettingsRepository(private val context: Context) {
         val API_BODY = stringPreferencesKey("api_body")
         val MAX_ATTEMPTS = intPreferencesKey("max_attempts")
         val NOTIFY_FAILURE = booleanPreferencesKey("notify_failure")
+        val DIRECT_FORWARD = booleanPreferencesKey("direct_forward")
     }
 
     val settingsFlow: Flow<ForwardSettings> = context.dataStore.data.map { p ->
@@ -89,6 +92,7 @@ class SettingsRepository(private val context: Context) {
             apiBody = ForwardSettings.migrateLegacyPlaceholders(rawBody),
             maxAttempts = p[Keys.MAX_ATTEMPTS] ?: 3,
             notifyOnFailure = p[Keys.NOTIFY_FAILURE] ?: true,
+            directForward = p[Keys.DIRECT_FORWARD] ?: false,
         )
     }
 
@@ -103,6 +107,7 @@ class SettingsRepository(private val context: Context) {
             p[Keys.API_BODY] = settings.apiBody
             p[Keys.MAX_ATTEMPTS] = settings.maxAttempts
             p[Keys.NOTIFY_FAILURE] = settings.notifyOnFailure
+            p[Keys.DIRECT_FORWARD] = settings.directForward
         }
     }
 }
