@@ -263,6 +263,31 @@ fun SettingsScreen(factory: VmFactory) {
                 }
             }
 
+            SettingsCard(title = "转发模式") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "使用 goAsync 协程即时转发",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "开启：收到短信立即在广播协程中直接发起 HTTP 请求（息屏与后台即时推送）\n关闭：默认由系统 WorkManager 队列调度",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                    Switch(
+                        checked = s.directForward,
+                        onCheckedChange = { update { v -> v.copy(directForward = it) } },
+                    )
+                }
+            }
+
             SettingsCard(title = "转发 API") {
                 Text("请求方法", style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -325,27 +350,7 @@ fun SettingsScreen(factory: VmFactory) {
                 }
             }
 
-            SettingsCard(title = "转发机制与重试") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("使用 goAsync 协程即时转发", style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            "开启：收到短信立即在广播协程中直接发起 HTTP 请求（息屏与后台实时性高）\n关闭：默认由系统 WorkManager 队列调度",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline,
-                        )
-                    }
-                    Switch(
-                        checked = s.directForward,
-                        onCheckedChange = { update { v -> v.copy(directForward = it) } },
-                    )
-                }
-
-                Spacer(Modifier.height(4.dp))
-
+            SettingsCard(title = "重试与通知") {
                 Text("失败自动重试次数", style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(1, 2, 3, 5, 8).forEach { n ->
