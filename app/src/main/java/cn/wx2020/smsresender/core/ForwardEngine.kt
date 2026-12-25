@@ -1,6 +1,7 @@
 package cn.wx2020.smsresender.core
 
 import cn.wx2020.smsresender.data.db.MessageDao
+import cn.wx2020.smsresender.core.ContentFingerprint
 import cn.wx2020.smsresender.data.db.MessageEntity
 import cn.wx2020.smsresender.data.SettingsRepository
 import cn.wx2020.smsresender.data.model.ForwardStatus
@@ -14,6 +15,35 @@ class ForwardEngine(
     private val failureNotifier: FailureNotifier,
 ) {
     suspend fun forward(message: MessageEntity): MessageEntity {
+        // 幂等：补偿扫描（WorkManager / Alarm 兜底）可能与在途任务撞车，已成功的绝不重发
+        if (message.status == ForwardStatus.SUCCESS) return message
+
+        // 发出前再查一次：同一短信（systemSmsId 优先，回退 sender+body+3s）若已有
+        // SUCCESS 或 PENDING/已入队的记录，直接跳过，不再发 HTTP、不再外发。
+        // 两条路径（goAsync 直发 / WorkManager ForwardWorker）都经过这里，统一拦截。
+        val fingerprint = ContentFingerprint.compute(message.sender, message.body)
+        val duplicate: MessageEntity? =
+            (if (message.systemSmsId != null) {
+                messageDao.getBySystemSmsIdExcluding(message.systemSmsId, message.id)
+            } else {
+                null
+            }) ?: messageDao.findByFingerprintExcluding(
+                fingerprint = fingerprint,
+                from = message.receivedAt - ContentFingerprint.DEDUP_WINDOW_MS,
+                to = message.receivedAt + ContentFingerprint.DEDUP_WINDOW_MS,
+                excludeId = message.id,
+            )
+        if (duplicate != null &&
+            (duplicate.status == ForwardStatus.SUCCESS || duplicate.status == ForwardStatus.PENDING)
+        ) {
+            val skipped = message.copy(
+                status = ForwardStatus.SKIPPED,
+                lastError = "重复短信：已有记录 id=${duplicate.id}（${duplicate.status}），跳过外发",
+            )
+            messageDao.update(skipped)
+            return skipped
+        }
+
         val settings = settingsRepository.current()
 
         if (!settings.configured) {

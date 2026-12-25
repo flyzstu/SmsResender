@@ -39,6 +39,8 @@ data class ForwardSettings(
     val notifyOnFailure: Boolean = true,
     /** 是否使用 goAsync 协程就地即时转发；关闭则默认交由系统 WorkManager 队列调度 */
     val directForward: Boolean = false,
+    /** 回扫是否补发近 7 天未转发短信；关闭则回扫只归档历史 */
+    val catchUpReplayEnabled: Boolean = true,
 ) {
     val configured: Boolean get() = apiUrl.isNotBlank()
 
@@ -79,6 +81,7 @@ class SettingsRepository(private val context: Context) {
         val MAX_ATTEMPTS = intPreferencesKey("max_attempts")
         val NOTIFY_FAILURE = booleanPreferencesKey("notify_failure")
         val DIRECT_FORWARD = booleanPreferencesKey("direct_forward")
+        val CATCH_UP_REPLAY = booleanPreferencesKey("catch_up_replay")
     }
 
     val settingsFlow: Flow<ForwardSettings> = context.dataStore.data.map { p ->
@@ -93,6 +96,7 @@ class SettingsRepository(private val context: Context) {
             maxAttempts = p[Keys.MAX_ATTEMPTS] ?: 3,
             notifyOnFailure = p[Keys.NOTIFY_FAILURE] ?: true,
             directForward = p[Keys.DIRECT_FORWARD] ?: false,
+            catchUpReplayEnabled = p[Keys.CATCH_UP_REPLAY] ?: true,
         )
     }
 
@@ -108,6 +112,7 @@ class SettingsRepository(private val context: Context) {
             p[Keys.MAX_ATTEMPTS] = settings.maxAttempts
             p[Keys.NOTIFY_FAILURE] = settings.notifyOnFailure
             p[Keys.DIRECT_FORWARD] = settings.directForward
+            p[Keys.CATCH_UP_REPLAY] = settings.catchUpReplayEnabled
         }
     }
 }

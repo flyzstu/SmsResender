@@ -22,6 +22,10 @@ data class MessageEntity(
     val simSlot: Int? = null,
     val receiverPhone: String? = null,
     val simDisplayName: String? = null,
+    /** 系统收件箱 _id；广播路径拿不到（null），补扫/导入路径写入，作为去重首选键 */
+    val systemSmsId: Long? = null,
+    /** sender + 规范化正文的指纹，用于跨路径（广播 PDU 时间 vs 收件箱 date）去重 */
+    val fingerprint: String? = null,
 )
 
 /** 过滤规则：条件之间是 AND，规则之间是 OR（白名单任一命中即转发） */

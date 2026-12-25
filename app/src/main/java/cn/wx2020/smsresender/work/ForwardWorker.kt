@@ -22,12 +22,12 @@ class ForwardWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
         val updated = container.forwardEngine.forward(message)
 
-        return if (updated.status == ForwardStatus.SUCCESS) {
-            Result.success()
-        } else {
-            val settings = container.settingsRepository.current()
-            if (updated.attempts < settings.maxAttempts) Result.retry() else Result.failure()
+        // SKIPPED = 发出前重复校验命中，属于正常结束，不能 retry（否则无限循环）
+        if (updated.status == ForwardStatus.SUCCESS || updated.status == ForwardStatus.SKIPPED) {
+            return Result.success()
         }
+        val settings = container.settingsRepository.current()
+        return if (updated.attempts < settings.maxAttempts) Result.retry() else Result.failure()
     }
 
     companion object {

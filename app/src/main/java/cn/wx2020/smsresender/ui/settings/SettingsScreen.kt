@@ -119,6 +119,8 @@ fun SettingsScreen(factory: VmFactory) {
     val testing by vm.testing.collectAsStateWithLifecycle()
     val testResult by vm.testResult.collectAsStateWithLifecycle()
     val deviceOverview by vm.deviceOverview.collectAsStateWithLifecycle()
+    val dedupResult by vm.dedupResult.collectAsStateWithLifecycle()
+    var showDedupConfirm by remember { mutableStateOf(false) }
 
     // 页面加载及切回前台时刷新设备与卡槽信息
     LaunchedEffect(Unit) {
@@ -288,6 +290,31 @@ fun SettingsScreen(factory: VmFactory) {
                 }
             }
 
+            SettingsCard(title = "回扫补发") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "回扫补发近 7 天未转发短信",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "开启：回扫补发近 7 天内未转发的短信（单次最多 20 条）\n关闭：回扫只归档历史，不补发",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                    Switch(
+                        checked = s.catchUpReplayEnabled,
+                        onCheckedChange = { v -> update { it.copy(catchUpReplayEnabled = v) } },
+                    )
+                }
+            }
+
             SettingsCard(title = "转发 API") {
                 Text("请求方法", style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -380,6 +407,18 @@ fun SettingsScreen(factory: VmFactory) {
                 }
             }
 
+            SettingsCard(title = "历史记录维护") {
+                Text(
+                    "合并历史重复项：按系统短信 ID 分组，每组只保留最早一条；没有系统 ID 的历史记录不动，也不会清空记录。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+                OutlinedButton(
+                    onClick = { showDedupConfirm = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("去重历史记录") }
+            }
+
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
@@ -420,6 +459,39 @@ fun SettingsScreen(factory: VmFactory) {
 
             Spacer(Modifier.padding(bottom = 16.dp))
         }
+    }
+
+    if (showDedupConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDedupConfirm = false },
+            title = { Text("确认去重历史记录？") },
+            text = {
+                Text(
+                    "仅删除 systemSmsId 重复组的多余记录（每组保留最早一条）；" +
+                        "没有系统 ID 的记录与其他数据不受影响，不会清空全部记录。此操作不可撤销。",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDedupConfirm = false
+                    vm.deduplicateMessages()
+                }) { Text("确认去重") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDedupConfirm = false }) { Text("取消") }
+            },
+        )
+    }
+
+    dedupResult?.let { n ->
+        AlertDialog(
+            onDismissRequest = { vm.consumeDedupResult() },
+            title = { Text("去重完成") },
+            text = { Text("已删除 $n 条重复记录；消息列表已自动刷新。") },
+            confirmButton = {
+                TextButton(onClick = { vm.consumeDedupResult() }) { Text("确定") }
+            },
+        )
     }
 
     testResult?.let { result ->

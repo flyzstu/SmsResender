@@ -31,6 +31,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     private val _deviceOverview = MutableStateFlow<DeviceSimOverview?>(null)
     val deviceOverview: StateFlow<DeviceSimOverview?> = _deviceOverview.asStateFlow()
 
+    /** 「去重历史记录」结果：删除的重复行数 */
+    private val _dedupResult = MutableStateFlow<Int?>(null)
+    val dedupResult: StateFlow<Int?> = _dedupResult.asStateFlow()
+
     fun loadDeviceOverview(context: Context) {
         _deviceOverview.value = SimHelper.getDeviceOverview(context)
     }
@@ -65,5 +69,16 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun consumeTestResult() {
         _testResult.value = null
+    }
+
+    /** 按 systemSmsId 合并重复历史（每组保留 MIN(id)），结果供 UI 提示 */
+    fun deduplicateMessages() {
+        viewModelScope.launch {
+            _dedupResult.value = container.deduplicateMessages()
+        }
+    }
+
+    fun consumeDedupResult() {
+        _dedupResult.value = null
     }
 }

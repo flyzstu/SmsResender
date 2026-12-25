@@ -7,6 +7,7 @@ import android.os.PowerManager
 import android.provider.Telephony
 import android.util.Log
 import cn.wx2020.smsresender.SmsResenderApp
+import cn.wx2020.smsresender.core.ContentFingerprint
 import cn.wx2020.smsresender.core.SimHelper
 import kotlinx.coroutines.launch
 
@@ -36,6 +37,14 @@ class SmsReceiver : BroadcastReceiver() {
         val container = (context.applicationContext as SmsResenderApp).container
         container.applicationScope.launch {
             try {
+                // 广播路径主动按 (sender, body, date 时间窗) 反查系统 _id，
+                // 与收件箱回扫归一到同一条；查不到则由正文指纹 + 5 分钟窗兜底。
+                val systemId = container.inboxScanner.findSystemId(
+                    address = sender,
+                    body = body,
+                    aroundDate = receivedAt,
+                    windowMs = ContentFingerprint.DEDUP_WINDOW_MS,
+                )
                 container.handleIncomingSms(
                     sender = sender,
                     body = body,
@@ -43,6 +52,7 @@ class SmsReceiver : BroadcastReceiver() {
                     simSlot = simInfo.slot,
                     receiverPhone = simInfo.phoneNumber,
                     simDisplayName = simInfo.displayName,
+                    systemSmsId = systemId,
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "处理短信失败", e)
