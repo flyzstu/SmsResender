@@ -14,3 +14,9 @@ forward_test_log.txt
 _*.png
 _*.xml
 *.log
+
+# 签名密钥
+.keystore/
+*.jks
+*.keystore
+*.p12
